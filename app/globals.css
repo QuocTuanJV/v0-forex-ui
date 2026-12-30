@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-negative-foreground: var(--negative-foreground);
+  --color-destructive: var(--negative);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-neutral-ink: var(--neutral-ink);
+  --color-chart-line: var(--chart-line);
+  --color-chart-grid: var(--chart-grid);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+
+  --shadow-soft: 0 1px 2px rgb(23 36 58 / 0.04), 0 2px 8px -2px rgb(23 36 58 / 0.06);
+  --shadow-pop: 0 24px 48px -12px rgb(15 26 46 / 0.22), 0 4px 12px rgb(15 26 46 / 0.08);
+}
+
+:root {
+  color-scheme: light;
+  --background: #f4f7fc;
+  --foreground: #17243a;
+  --card: #ffffff;
+  --secondary: #edf2f9;
+  --muted-foreground: #64748b;
+  --subtle: #94a3b8;
+  --primary: #4a6dd6;
+  --primary-hover: #3f60c4;
+  --primary-foreground: #ffffff;
+  --border: #e5eaf2;
+  --input: #dde4ee;
+  --ring: #4a6dd6;
+  --positive: #0f8a64;
+  --negative: #c9474f;
+  --negative-foreground: #ffffff;
+  --warning: #d69b42;
+  --warning-ink: #8a5a14;
+  --neutral-ink: #64748b;
+  --chart-line: #4a6dd6;
+  --chart-grid: #e8edf5;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #111a2b;
+  --foreground: #f1f5fb;
+  --card: #18243a;
+  --secondary: #1e2d45;
+  --muted-foreground: #aab8cc;
+  --subtle: #8292aa;
+  --primary: #7795f2;
+  --primary-hover: #8aa4f5;
+  --primary-foreground: #0f1a2e;
+  --border: #2a3a53;
+  --input: #34465f;
+  --ring: #7795f2;
+  --positive: #48c59a;
+  --negative: #f08087;
+  --negative-foreground: #1a0f12;
+  --warning: #e4b76a;
+  --warning-ink: #e4b76a;
+  --neutral-ink: #aab8cc;
+  --chart-line: #7795f2;
+  --chart-grid: #24344d;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+  dialog::backdrop {
+    background: rgb(10 16 28 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-spin {
+    animation: none;
+  }
+}
