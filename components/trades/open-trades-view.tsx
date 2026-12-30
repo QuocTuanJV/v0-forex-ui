@@ -147,7 +147,7 @@ export function OpenTradesView() {
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-semibold">{t.symbol}</span>
-                    <DirectionTag direction={t.direction} />
+                    <DirectionTag direction={t.direction} colored />
                     <span className="font-mono text-xs text-muted-foreground">{t.code}</span>
                   </span>
                   <span className="truncate text-sm text-muted-foreground">

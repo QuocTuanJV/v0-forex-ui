@@ -43,8 +43,9 @@ export function StatusBadge({ status }: { status: TradeStatus }) {
   return <Badge tone={status === 'OPEN' ? 'open' : 'neutral'}>{status}</Badge>
 }
 
-export function DirectionTag({ direction }: { direction: Direction }) {
-  return <Badge tone="neutral">{direction}</Badge>
+export function DirectionTag({ direction, colored = false }: { direction: Direction; colored?: boolean }) {
+  const tone = colored ? (direction === 'BUY' ? 'tp' : 'sl') : 'neutral'
+  return <Badge tone={tone}>{direction}</Badge>
 }
 
 export function RValue({ value, className }: { value: number | null; className?: string }) {
