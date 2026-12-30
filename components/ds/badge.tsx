@@ -5,10 +5,10 @@ import type { Direction, TradeResult, TradeStatus } from '@/lib/types'
 const tones = {
   neutral: 'border-border bg-card text-muted-foreground',
   soft: 'border-transparent bg-secondary text-muted-foreground',
-  open: 'border-primary/20 bg-primary/10 text-primary',
-  tp: 'border-positive/20 bg-positive/10 text-positive',
-  sl: 'border-negative/20 bg-negative/10 text-negative',
-  be: 'border-transparent bg-secondary text-neutral-ink',
+  open: 'border-info/25 bg-info/10 text-info-ink',
+  tp: 'border-positive/25 bg-positive/10 text-positive',
+  sl: 'border-negative/25 bg-negative/10 text-negative',
+  be: 'border-neutral-ink/20 bg-neutral-ink/10 text-neutral-ink',
 } as const
 
 export function Badge({
@@ -23,7 +23,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center rounded-md border px-1.5 text-[11px] font-semibold uppercase tracking-wide tabular-nums',
+        'inline-flex h-5 items-center rounded-md border px-2 text-xs font-medium tabular-nums',
         tones[tone],
         className,
       )}
@@ -44,16 +44,7 @@ export function StatusBadge({ status }: { status: TradeStatus }) {
 }
 
 export function DirectionTag({ direction }: { direction: Direction }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-semibold tracking-wide',
-        'bg-secondary text-muted-foreground',
-      )}
-    >
-      {direction}
-    </span>
-  )
+  return <Badge tone="neutral">{direction}</Badge>
 }
 
 export function RValue({ value, className }: { value: number | null; className?: string }) {

@@ -12,47 +12,35 @@ import { computeMetrics, cumulativeSeries, outcomeCounts, sortForSeries } from '
 import { formatPct, formatR, formatShortDate, rTone } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { EquityChart } from './equity-chart'
+import { OutcomeChart } from './outcome-chart'
 
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
+function Panel({ title, id, children, className }: { title: string; id: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4 shadow-soft">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className={cn('text-2xl font-semibold tracking-tight tabular-nums', tone)}>{value}</span>
-      {sub && <span className="text-xs tabular-nums text-muted-foreground">{sub}</span>}
+    <section aria-labelledby={id} className={cn('flex flex-col gap-4 rounded-xl border border-border bg-card p-6 shadow-soft', className)}>
+      <h2 id={id} className="text-base font-semibold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function PrimaryKpi({ label, value, help, tone }: { label: string; value: string; help: string; tone?: string }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-5 shadow-soft">
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
+      <span className={cn('text-3xl font-semibold tracking-tight tabular-nums', tone)}>{value}</span>
+      <span className="text-xs leading-relaxed text-muted-foreground">{help}</span>
     </div>
   )
 }
 
-function Outcomes({ counts }: { counts: { TP: number; SL: number; BE: number } }) {
-  const total = counts.TP + counts.SL + counts.BE
-  const rows = [
-    { key: 'TP', label: 'Take profit', n: counts.TP, bar: 'bg-positive' },
-    { key: 'SL', label: 'Stop loss', n: counts.SL, bar: 'bg-negative' },
-    { key: 'BE', label: 'Breakeven', n: counts.BE, bar: 'bg-subtle' },
-  ] as const
+function StatCell({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <section aria-labelledby="outcomes-h" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-soft">
-      <h2 id="outcomes-h" className="text-sm font-semibold">
-        Outcomes
-      </h2>
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-        {rows.map((r) => (
-          <div key={r.key} className={r.bar} style={{ width: total ? `${(r.n / total) * 100}%` : 0 }} />
-        ))}
-      </div>
-      <ul className="flex flex-col gap-3">
-        {rows.map((r) => (
-          <li key={r.key} className="flex items-center gap-3 text-sm">
-            <span className={cn('size-2.5 rounded-sm', r.bar)} aria-hidden />
-            <span className="flex-1 text-muted-foreground">{r.label}</span>
-            <span className="font-semibold tabular-nums">{r.n}</span>
-            <span className="w-12 text-right text-xs tabular-nums text-muted-foreground">
-              {total ? `${Math.round((r.n / total) * 100)}%` : '—'}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="flex flex-col gap-1 bg-card px-4 py-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={cn('text-lg font-semibold tabular-nums', tone)}>{value}</dd>
+    </div>
   )
 }
 
@@ -78,85 +66,105 @@ export function DashboardView() {
   const counts = useMemo(() => outcomeCounts(closed), [closed])
   const recent = useMemo(() => sortForSeries(closed).reverse().slice(0, 6), [closed])
 
+  const winners = closed.filter((t) => (t.resultR ?? 0) > 0).length
+  const losers = closed.filter((t) => (t.resultR ?? 0) < 0).length
+  const avgWin = winners ? m.grossProfitR / winners : null
+  const avgLoss = losers ? -m.grossLossR / losers : null
   const pf = m.profitFactor === 'infinite' ? '∞' : m.profitFactor === null ? '—' : m.profitFactor.toFixed(2)
+  const hasFilters = projectId !== 'all' || from || to
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Dashboard"
-        actions={
-          <>
-            <Select aria-label="Filter by project" value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full sm:w-52">
-              <option value="all">All projects</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-            <Input type="date" aria-label="Exit date from" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="flex-1 sm:w-36 sm:flex-none" />
-            <Input type="date" aria-label="Exit date to" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="flex-1 sm:w-36 sm:flex-none" />
-            {(from || to) && (
-              <Button variant="ghost" size="sm" onClick={() => { setFrom(''); setTo('') }}>
-                Clear dates
-              </Button>
-            )}
-          </>
-        }
-      >
-        <p className="text-sm text-muted-foreground">
-          {closed.length} closed · {openCount} open
-        </p>
+      <PageHeader title="Dashboard">
+        <p className="text-sm text-muted-foreground">Performance from closed trades, measured in R.</p>
       </PageHeader>
 
+      <section aria-label="Filters" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-soft md:flex-row md:items-end">
+        <label className="flex flex-col gap-1.5 md:w-60">
+          <span className="text-xs font-medium text-muted-foreground">Project</span>
+          <Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="all">All projects</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <div className="flex gap-3">
+          <label className="flex flex-1 flex-col gap-1.5 md:w-40 md:flex-none">
+            <span className="text-xs font-medium text-muted-foreground">Exit from</span>
+            <Input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="flex flex-1 flex-col gap-1.5 md:w-40 md:flex-none">
+            <span className="text-xs font-medium text-muted-foreground">Exit to</span>
+            <Input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </div>
+        <div className="flex items-center gap-3 md:ml-auto">
+          <span className="text-sm tabular-nums text-muted-foreground">
+            {closed.length} closed · {openCount} open
+          </span>
+          {hasFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setProjectId('all')
+                setFrom('')
+                setTo('')
+              }}
+            >
+              Reset
+            </Button>
+          )}
+        </div>
+      </section>
+
       {closed.length === 0 ? (
-        <EmptyState
-          icon={BarChart3}
-          title="No closed trades yet"
-          description="Performance metrics appear once you close your first trade in this scope."
-        >
+        <EmptyState icon={BarChart3} title="No closed trades yet" description="Performance metrics appear once you close your first trade in this scope.">
           <Link href="/open-trades" className={buttonClass('outline', 'sm')}>
             View open trades
           </Link>
         </EmptyState>
       ) : (
         <>
-          <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-            <div className="col-span-2 md:col-span-1">
-              <Kpi
-                label="Net R"
-                value={formatR(m.netR)}
-                tone={rTone(m.netR)}
-                sub={`${formatR(m.grossProfitR, false)} won · ${formatR(-m.grossLossR)} lost`}
-              />
-            </div>
-            <Kpi label="Closed trades" value={String(m.totalTrades)} />
-            <Kpi label="Win rate" value={formatPct(m.winRate)} sub="Excludes breakeven" />
-            <Kpi label="Expectancy" value={formatR(m.expectancy)} tone={rTone(m.expectancy)} />
-            <Kpi label="Profit factor" value={pf} />
+          <section aria-label="Key metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <PrimaryKpi label="Net R" value={formatR(m.netR)} tone={rTone(m.netR)} help="Sum of R across closed trades" />
+            <PrimaryKpi label="Win rate" value={formatPct(m.winRate)} help="Winning ÷ (winning + losing), excludes BE" />
+            <PrimaryKpi label="Expectancy" value={formatR(m.expectancy)} tone={rTone(m.expectancy)} help="Average R per closed trade" />
+            <PrimaryKpi label="Profit factor" value={pf} help="Gross profit R ÷ gross loss R" />
           </section>
 
+          <dl
+            aria-label="Trade breakdown"
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border shadow-soft sm:grid-cols-3 lg:grid-cols-6"
+          >
+            <StatCell label="Closed trades" value={String(m.totalTrades)} />
+            <StatCell label="TP" value={String(counts.TP)} tone="text-positive" />
+            <StatCell label="SL" value={String(counts.SL)} tone="text-negative" />
+            <StatCell label="BE" value={String(counts.BE)} tone="text-neutral-ink" />
+            <StatCell label="Avg win" value={formatR(avgWin)} tone={rTone(avgWin)} />
+            <StatCell label="Avg loss" value={formatR(avgLoss)} tone={rTone(avgLoss)} />
+          </dl>
+
           <div className="grid gap-4 lg:grid-cols-3">
-            <section aria-labelledby="eq-h" className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-soft lg:col-span-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 id="eq-h" className="text-sm font-semibold">
-                  Cumulative R
-                </h2>
-                <span className={cn('text-sm font-semibold tabular-nums', rTone(m.netR))}>{formatR(m.netR)}</span>
-              </div>
+            <Panel title="Cumulative R" id="eq-h" className="lg:col-span-2">
               <EquityChart data={series} />
-            </section>
-            <Outcomes counts={counts} />
+            </Panel>
+            <Panel title="Trade outcomes" id="outcomes-h">
+              <OutcomeChart counts={counts} />
+            </Panel>
           </div>
 
           <section aria-labelledby="recent-h" className="rounded-xl border border-border bg-card shadow-soft">
-            <div className="flex items-center justify-between px-5 py-4">
-              <h2 id="recent-h" className="text-sm font-semibold">
+            <div className="flex items-center justify-between px-6 py-4">
+              <h2 id="recent-h" className="text-base font-semibold">
                 Recently closed
               </h2>
-              <Link href="/trade-history" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+              <Link href="/trade-history" className="inline-flex items-center gap-1 text-sm font-medium text-info-ink hover:underline">
                 Trade history
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-3.5" aria-hidden />
               </Link>
             </div>
             <ul className="divide-y divide-border border-t border-border">
@@ -164,7 +172,7 @@ export function DashboardView() {
                 <li key={t.id}>
                   <Link
                     href={`/trades/${t.id}`}
-                    className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-secondary/50 focus-visible:outline-none focus-visible:bg-secondary/60"
+                    className="flex items-center gap-3 px-6 py-3 transition-colors hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="flex items-center gap-2">
