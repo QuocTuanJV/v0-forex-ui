@@ -14,7 +14,7 @@ import { computeMetrics } from '@/lib/metrics'
 import { formatDateTime, formatR, formatShortDate, rTone } from '@/lib/format'
 import { EXPORT_LIMIT, ExportLimitError, exportClosedTrades } from '@/lib/excel-export'
 import { TODAY } from '@/lib/mock-data'
-import type { Trade } from '@/lib/types'
+import type { Direction, Trade } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { DeleteTradeDialog } from './trade-dialogs'
 
@@ -32,6 +32,7 @@ export function TradeHistoryView() {
   const params = useSearchParams()
   const [projectId, setProjectId] = useState(params.get('project') ?? 'all')
   const [result, setResult] = useState('all')
+  const [direction, setDirection] = useState<'all' | Direction>('all')
   const [query, setQuery] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -46,18 +47,20 @@ export function TradeHistoryView() {
       .filter((t) => t.status === 'CLOSED')
       .filter((t) => projectId === 'all' || t.projectId === projectId)
       .filter((t) => result === 'all' || t.result === result)
+      .filter((t) => direction === 'all' || t.direction === direction)
       .filter((t) => !q || t.symbol.includes(q) || t.code.includes(q))
       .filter((t) => !from || (t.exitDate as string).slice(0, 10) >= from)
       .filter((t) => !to || (t.exitDate as string).slice(0, 10) <= to)
       .sort(SORTERS[sort])
-  }, [trades, projectId, result, query, from, to, sort])
+  }, [trades, projectId, result, direction, query, from, to, sort])
 
   const m = computeMetrics(filtered)
-  const hasFilters = projectId !== 'all' || result !== 'all' || query || from || to
+  const hasFilters = projectId !== 'all' || result !== 'all' || direction !== 'all' || query || from || to
 
   function clearFilters() {
     setProjectId('all')
     setResult('all')
+    setDirection('all')
     setQuery('')
     setFrom('')
     setTo('')
@@ -106,7 +109,7 @@ export function TradeHistoryView() {
       )}
       <CleanupBanner />
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_minmax(0,0.95fr)_minmax(0,0.95fr)_minmax(0,0.95fr)]">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_minmax(0,0.85fr)_minmax(0,0.95fr)_minmax(0,0.95fr)_minmax(0,0.95fr)]">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
           <Input aria-label="Search symbol or trade code" placeholder="Symbol or code" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
@@ -124,6 +127,11 @@ export function TradeHistoryView() {
           <option value="TP">TP</option>
           <option value="SL">SL</option>
           <option value="BE">BE</option>
+        </Select>
+        <Select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.target.value as 'all' | Direction)}>
+          <option value="all">All directions</option>
+          <option value="BUY">BUY</option>
+          <option value="SELL">SELL</option>
         </Select>
         <Input type="date" aria-label="Exit date from" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
         <Input type="date" aria-label="Exit date to" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
