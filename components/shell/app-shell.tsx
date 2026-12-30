@@ -2,10 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
 import {
-  ChevronsUpDown,
   FolderKanban,
   History,
   LayoutDashboard,
@@ -37,75 +36,40 @@ function Brand() {
   return (
     <Link
       href="/dashboard"
-      className="flex h-14 items-center gap-2.5 px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
         <TrendingUp className="size-4" aria-hidden />
       </span>
-      <span className="truncate text-sm font-semibold tracking-tight">Forex Journal</span>
+      <span className="truncate text-sm font-semibold">Forex Trading Journal</span>
     </Link>
   )
 }
 
-function UserMenu() {
+function AccountFooter() {
   const { email } = useJournal()
   const router = useRouter()
-  const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <div className="flex flex-col gap-2 border-t border-border p-4">
+      <p className="truncate text-xs text-muted-foreground" title={email}>
+        {email}
+      </p>
+      <Button
+        variant="outline"
+        size="sm"
+        loading={signingOut}
+        className="w-full justify-start"
+        onClick={async () => {
+          setSigningOut(true)
+          await new Promise((r) => setTimeout(r, 450))
+          router.push('/login')
+        }}
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-muted-foreground">
-          TR
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium" title={email}>
-            {email}
-          </span>
-          <span className="block text-xs text-muted-foreground">Journal owner</span>
-        </span>
-        <ChevronsUpDown className="size-4 text-subtle" aria-hidden />
-      </button>
-      {open && (
-        <div role="menu" className="absolute inset-x-0 bottom-full mb-2 rounded-xl border border-border bg-card p-1 shadow-pop">
-          <button
-            role="menuitem"
-            type="button"
-            disabled={signingOut}
-            onClick={async () => {
-              setSigningOut(true)
-              await new Promise((r) => setTimeout(r, 450))
-              router.push('/login')
-            }}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:bg-secondary disabled:opacity-60"
-          >
-            <LogOut className="size-4 text-muted-foreground" aria-hidden />
-            {signingOut ? 'Signing out...' : 'Sign out'}
-          </button>
-        </div>
-      )}
+        {!signingOut && <LogOut />}
+        {signingOut ? 'Signing out...' : 'Sign out'}
+      </Button>
     </div>
   )
 }
@@ -116,7 +80,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <Brand />
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3 py-3">
+      <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3 py-4">
         {NAV.map(({ href, label, icon: Icon }) => {
           const isActive = active.startsWith(href)
           return (
@@ -128,7 +92,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               className={cn(
                 'flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
               )}
             >
               <Icon className="size-4" aria-hidden />
@@ -137,9 +101,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           )
         })}
       </nav>
-      <div className="border-t border-border p-2">
-        <UserMenu />
-      </div>
+      <AccountFooter />
     </div>
   )
 }
@@ -176,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-border bg-card lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-card lg:block">
         <SidebarContent />
       </aside>
 
@@ -203,8 +165,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <div className="lg:pl-60">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur sm:px-6 lg:px-8">
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <Button
             variant="ghost"
             size="icon"
@@ -215,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Menu />
           </Button>
-          <p className="truncate text-sm font-medium text-muted-foreground">{titleFor(pathname)}</p>
+          <p className="truncate text-sm font-semibold">{titleFor(pathname)}</p>
           <div className="ml-auto">
             <ThemeToggle />
           </div>

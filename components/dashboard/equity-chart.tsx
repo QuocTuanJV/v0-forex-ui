@@ -1,58 +1,74 @@
 'use client'
 
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { formatR, formatShortDate } from '@/lib/format'
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { formatShortDate } from '@/lib/format'
 
 type Point = { x: number; r: number; code: string }
+
+const tooltipFmt = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'UTC',
+})
+
+const axisR = (v: number) => `${v.toFixed(2)}R`
 
 function ChartTooltip({ active, payload }: { active?: boolean; payload?: { payload: Point }[] }) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-pop">
-      <p className="font-mono text-muted-foreground">{p.code}</p>
-      <p className="mt-0.5 flex justify-between gap-4">
-        <span className="text-muted-foreground">{formatShortDate(new Date(p.x).toISOString())}</span>
-        <span className="font-semibold tabular-nums">{formatR(p.r)}</span>
-      </p>
+    <div className="rounded-md border border-border bg-card px-3 py-2 text-xs shadow-pop">
+      <p className="tabular-nums text-muted-foreground">{tooltipFmt.format(new Date(p.x)).replace(',', '')}</p>
+      <p className="mt-0.5 font-semibold tabular-nums">{axisR(p.r)}</p>
     </div>
   )
 }
 
 export function EquityChart({ data }: { data: Point[] }) {
-  const withStart = data.length ? [{ x: data[0].x - 86_400_000, r: 0, code: 'Start' }, ...data] : data
+  const finalR = data.at(-1)?.r ?? 0
   return (
-    <div className="h-64 w-full" role="img" aria-label={`Cumulative R over ${data.length} closed trades, ending at ${formatR(data.at(-1)?.r ?? 0)}`}>
+    <div
+      className="h-[300px] w-full"
+      role="img"
+      aria-label={`Cumulative R line chart with ${data.length} closed trades. Final cumulative R ${finalR >= 0 ? '+' : ''}${finalR.toFixed(2)}R.`}
+    >
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={withStart} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
-          <defs>
-            <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-line)" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="var(--chart-line)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="4 4" vertical={false} />
           <XAxis
             dataKey="x"
             type="number"
+            scale="time"
             domain={['dataMin', 'dataMax']}
             tickFormatter={(v) => formatShortDate(new Date(v).toISOString())}
-            tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-            axisLine={false}
+            tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
+            axisLine={{ stroke: 'var(--chart-grid)' }}
             tickLine={false}
-            minTickGap={40}
+            minTickGap={48}
           />
           <YAxis
-            tickFormatter={(v) => `${v}R`}
-            tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+            tickFormatter={axisR}
+            tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
             axisLine={false}
             tickLine={false}
-            width={48}
+            width={56}
           />
-          <ReferenceLine y={0} stroke="var(--subtle)" strokeDasharray="3 3" />
-          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--subtle)', strokeWidth: 1 }} />
-          <Area type="monotone" dataKey="r" stroke="var(--chart-line)" strokeWidth={2} fill="url(#eqFill)" dot={false} activeDot={{ r: 4 }} />
-        </AreaChart>
+          <ReferenceLine y={0} stroke="var(--subtle)" strokeWidth={1} />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--subtle)', strokeWidth: 1 }} isAnimationActive={false} />
+          <Line
+            type="linear"
+            dataKey="r"
+            stroke="var(--chart-line)"
+            strokeWidth={2}
+            dot={data.length <= 20 ? { r: data.length === 1 ? 5 : 3, fill: 'var(--chart-line)', strokeWidth: 0 } : false}
+            activeDot={{ r: 5, strokeWidth: 0 }}
+            isAnimationActive={false}
+          />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   )
